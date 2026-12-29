@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WSJF-prioritering</title>
+<meta name="claude:search" content="Verktøy for fasiliterte prioriteringsmøter med forenklet WSJF. Fasilitator styrer anonyme avstemninger, ser uenighet og usikkerhet og beregner score. Har demomodus.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f7fb;--card:#fff;--ink:#142437;--mut:#526377;--line:#cfdae7;--blue:#1b59b8;--green:#147a58;--soft:#e6f0fc;--warn:#fff1d6;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1822;--card:#182433;--ink:#e8eff7;--mut:#a5b5c7;--line:#31445a;--blue:#7fb0ff;--green:#62cfa6;--soft:#1d3050;--warn:#45371a;--on:#0f1822;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1822;--card:#182433;--ink:#e8eff7;--mut:#a5b5c7;--line:#31445a;--blue:#7fb0ff;--green:#62cfa6;--soft:#1d3050;--warn:#45371a;--on:#0f1822;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 'Source Sans 3',system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:16px}h1{font-size:1.9rem;line-height:1.15;margin:12px 0}h2{font-size:1.35rem;line-height:1.25;margin:0 0 8px}h3{font-size:1.05rem;margin:14px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 16px;min-height:48px}
+button{cursor:pointer;font-weight:600}button.p{background:var(--blue);border-color:var(--blue);color:var(--on)}button.sel{border-color:var(--green);background:var(--soft);box-shadow:inset 0 0 0 2px var(--green)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.opt{display:block;width:100%;text-align:left;margin:6px 0;font-weight:400}
+.mut{color:var(--mut)}.demo{background:var(--warn);border-radius:10px;padding:10px 14px}.msg{background:var(--soft);border-left:5px solid var(--blue);padding:10px 14px;margin:8px 0;border-radius:6px}
+.formula{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.term{flex:1;min-width:130px;border:2px dashed var(--line);border-radius:10px;padding:6px 10px;font-size:.9rem}.term b{display:block;font-size:1.7rem}.term.now{border:2px solid var(--blue)}.term.done{border:2px solid var(--green)}.div{font-size:2.4rem;align-self:center}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;text-align:center;margin:10px 0}.bar{background:var(--blue);border-radius:5px 5px 0 0;min-height:3px}
+.big{font-size:3.5rem;font-weight:800;color:var(--green);line-height:1}.code{font-size:2rem;font-weight:800;letter-spacing:.12em}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const C=[
+{n:'Forretningsverdi',q:'Hvor stor verdi vil det gi for organisasjonen, brukerne eller tjenestene å gjennomføre dette arbeidet?',
+o:['Svært liten verdi: Begrenset forbedring med liten betydning.','Liten verdi: Nyttig forbedring innenfor et avgrenset område.','Moderat verdi: Tydelig forbedring for brukere, tjenester eller arbeidsprosesser.','Stor verdi: Betydelig forbedring for viktige tjenester eller flere deler av organisasjonen.','Svært stor verdi: Vesentlig betydning for organisasjonens mål eller viktigste leveranser.'],
+s:[['Betydning','Hvor stor positiv effekt vil arbeidet ha for dem eller det som berøres?'],['Rekkevidde','Hvor bredt vil nytten merkes blant brukere, tjenester, team eller arbeidsprosesser?'],['Måloppnåelse','I hvilken grad bidrar arbeidet til organisasjonens mål og prioriterte resultater?']],
+d:['Vurderer vi ulike typer nytte?','Er uenigheten knyttet til hvor mange som berøres, eller hvor stor betydning forbedringen har?','Har vi ulik forståelse av hvilke resultater arbeidet skal gi?'],v:'Stor verdi for få kan være viktigere enn moderat verdi for mange.'},
+{n:'Risiko og muligheter',q:'I hvilken grad reduserer arbeidet vesentlig risiko eller legger til rette for framtidig verdiskaping?',
+o:['Ingen eller svært liten effekt.','Liten effekt.','Moderat effekt.','Stor effekt.','Svært stor eller avgjørende effekt.'],
+s:[['Risikoens betydning','Hvor stor er risikoen som ønskes redusert, vurdert ut fra både sannsynlighet og konsekvens?'],['Effekt på risiko','I hvilken grad vil gjennomføringen redusere sannsynligheten for eller konsekvensene av uønskede hendelser?'],['Muliggjøring','I hvilken grad legger arbeidet til rette for andre viktige forbedringer, leveranser eller framtidige muligheter?']],
+d:['Vurderer vi risikoens størrelse forskjellig?','Er vi uenige om hvor mye risikoen faktisk vil reduseres?','Er det risikoreduksjon eller framtidige muligheter som er den viktigste verdien?'],v:'Arbeidet kan redusere risiko uten å muliggjøre noe nytt, og omvendt.'},
+{n:'Tidskritikalitet',q:'Hva er konsekvensen av å utsette dette arbeidet til neste planleggingsperiode?',
+o:['Ingen vesentlig konsekvens.','Små ulemper.','Merkbare ulemper eller forsinkelser.','Betydelige konsekvenser.','Kritiske konsekvenser eller en ufravikelig tidsfrist.'],
+s:[['Konsekvens','Hva taper vi konkret på å vente én planleggingsperiode?'],['Frister','Finnes det reelle tidsfrister eller tidsvinduer som gjør gjennomføring nødvendig nå?'],['Avhengigheter','Hvilke andre viktige leveranser eller aktiviteter blir forsinket eller blokkert dersom vi venter?']],
+d:['Hva skjer konkret hvis vi venter?','Er fristen reell eller selvpålagt?','Hvilke avhengigheter gjør arbeidet tidskritisk?'],v:'Vurder konsekvensen av å vente, ikke hvor viktig oppgaven er generelt.'},
+{n:'Omfang og kompleksitet',q:'Hvor stor samlet innsats forventes det å kreve å gjennomføre dette arbeidet?',
+o:['XS: Svært liten innsats.','S: Liten innsats.','M: Moderat innsats.','L: Betydelig innsats.','XL: Svært stor innsats.'],
+s:[['Arbeidsmengde','Hvor stor samlet arbeidsinnsats forventes det at arbeidet krever?'],['Kompleksitet','Hvordan påvirker teknisk, faglig eller organisatorisk kompleksitet arbeidsinnsatsen?'],['Avhengigheter','Hvor mye koordinering eller bidrag fra andre kreves?'],['Kapasitet','Hva innebærer arbeidet for tilgjengelig kapasitet i planleggingsperioden?']],
+d:['Har vi samme forståelse av hva som inngår?','Er det forskjeller i forventet arbeidsmengde?','Har vi vurdert avhengigheter og koordinering likt?'],v:'Score forventet ressursinnsats. Kompleksitet teller bare så langt den påvirker ressursbehovet.'}];
+const SIZE=[1,2,3,5,8],NAMES=['XS','S','M','L','XL'],CONF={3:'Høy',2:'Middels',1:'Lav'};
+const app=document.getElementById('app');
+const keep=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){}return null};
+const pid=keep('pid')||Math.random().toString(36).slice(2,8);keep('pid',pid);
+let cfg=window.CONFIG||{},client=null,ch=null,timer=null,last='',demo=false,role=null,S=null,P={},V={},U={},pick={},code='',err='',armed='',demoView='f',scen='uenig';
+const fmt=x=>(Math.round(x*100)/100).toLocaleString('nb-NO');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tag=()=>[S.code,S.task,S.k,S.round].join('.');
+const btn=(a,label,cls='',off=false)=>`<button data-a="${a}" class="${cls}" ${off?'disabled':''}>${label}</button>`;
+const people=()=>Object.keys(P).filter(i=>P[i].code===S.code);
+const valid=x=>Number.isInteger(x)&&x>=1&&x<=5;
+const votes=()=>Object.values(V).filter(v=>v.tag===tag()&&valid(v.s)&&CONF[v.c]);
+const subs=()=>Object.values(U).filter(v=>v.tag===tag()&&Array.isArray(v.a)&&v.a.every(valid));
+
+const send=m=>{if(ch&&!demo)ch.send({type:'broadcast',event:'m',payload:m})};
+const store=()=>{if(!demo&&role==='f')keep('meet',JSON.stringify({S,P,V,U}))};
+function publish(){
+ if(demo||role!=='f'||!S)return;
+ const shown=S.phase==='shown';
+ send({t:'state',S,V:shown?Object.fromEntries(votes().map((v,i)=>['a'+i,{tag:v.tag,s:v.s,c:v.c}])):null,n:people().length});
+}
+function hello(){if(role==='p')send({t:'hello',pid,code,v:V[pid],u:U[pid]})}
+function receive(m){
+ if(demo||!m)return;
+ if(role==='f'&&m.t==='hello'&&S&&m.code===S.code&&/^[a-z0-9]{1,8}$/.test(m.pid)){
+  const before=JSON.stringify([P,V,U]),isNew=!P[m.pid];
+  P[m.pid]={code:S.code};
+  if(S.phase==='vote'&&m.v?.tag===tag())V[m.pid]={tag:m.v.tag,s:m.v.s,c:m.v.c};
+  if(S.phase==='sub'&&m.u?.tag===tag())U[m.pid]={tag:m.u.tag,a:m.u.a};
+  if(isNew)publish();
+  if(before!==JSON.stringify([P,V,U])){store();render()}
+ }
+ if(role==='p'&&m.t==='state'&&m.S?.code===code){
+  const now=JSON.stringify(m);if(now===last)return;last=now;
+  S=m.S;P={[pid]:{code}};
+  if(S.phase==='shown'&&m.V)V=m.V;
+  err='';render();
+ }
+ if(role==='p'&&m.t==='end'){leave();err='Møtet er avsluttet.';render()}
+}
+function connect(){
+ if(ch)client.removeChannel(ch);clearInterval(timer);
+ ch=client.channel('wsjf-'+code,{config:{broadcast:{self:false}}});
+ ch.on('broadcast',{event:'m'},e=>receive(e.payload)).subscribe(st=>{
+  if(st==='SUBSCRIBED'){role==='f'?publish():hello()}
+  if(st==='CHANNEL_ERROR'){err='Får ikke kontakt med møtetjenesten. Prøver igjen.';render()}
+ });
+ timer=setInterval(()=>role==='f'?publish():hello(),4000);
+}
+function leave(){if(ch)client.removeChannel(ch);ch=null;clearInterval(timer);S=null;P={};V={};U={};last=''}
+async function save(coll,id,data){
+ ({meet:()=>S=data,people:()=>P[id]=data,votes:()=>V[id]=data,subs:()=>U[id]=data})[coll]();
+ if(!demo){if(role==='f'){store();publish()}else hello()}
+ render();
+}
+const setS=p=>save('meet','state',{...S,...p});
+function wipe(colls){for(const c of colls){if(c==='people')P={};if(c==='votes')V={};if(c==='subs')U={}}}
+const fresh=()=>({k:0,round:1,phase:'wait',finals:[],hist:[]});
+
+function stats(vs){
+ const a=vs.map(v=>v.s).sort((x,y)=>x-y),n=a.length;
+ return{n,avg:a.reduce((x,y)=>x+y,0)/n,med:(a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2,min:a[0],max:a[n-1],spread:a[n-1]-a[0],
+ dist:[1,2,3,4,5].map(i=>a.filter(x=>x===i).length),conf:[3,2,1].map(c=>vs.filter(v=>v.c===c).length)};
+}
+const bars=(d,labels)=>`<div class="bars">${d.map((x,i)=>`<div><b>${x}</b><div class="bar" style="height:${x/Math.max(1,...d)*90}px"></div>${labels?NAMES[i]:i+1}</div>`).join('')}</div>`;
+const list=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+function advice(t){
+ const out=[],size=S.k===3,[hi,,lo]=t.conf;
+ if(t.spread>=2)out.push(['Det er betydelig forskjell i vurderingene. Det kan være nyttig å undersøke hva deltakerne legger vekt på.',['Forslag: Åpne de utdypende spørsmålene.',...C[S.k].d]]);
+ else if(lo)out.push([`Gruppen vurderer ${size?'omfanget':'verdien'} relativt likt, men det er usikkerhet om vurderingsgrunnlaget.`,['Hva er vi usikre på?','Hvilke antakelser bygger vurderingen på?','Kan noe avklares her og nå?','Er det informasjon vi mangler?']]);
+ else out.push(['Det er stor grad av enighet og lite usikkerhet. Gruppen kan gå videre.',[]]);
+ if(hi&&lo)out.push(['Deltakerne har ulik grad av sikkerhet. Det kan skyldes forskjeller i kunnskap eller vurderingsgrunnlag.',['Har noen informasjon som andre mangler?','Bygger vi på ulike forutsetninger?','Er vi enige om hva som faktisk skal vurderes?']]);
+ return out.map(([m,q])=>`<div class="msg"><b>${m}</b>${q.length?list(q):''}</div>`).join('')+(t.n<4?'<p class="mut">Få svar: Vær forsiktig med å trekke bastante konklusjoner.</p>':'');
+}
+const history=()=>(S.hist[S.k]||'').split(';').filter(Boolean).map((h,i)=>{const[a,s]=h.split('|');return`<div>Runde ${i+1}: gjennomsnitt ${fmt(+a)}, spredning ${+s}</div>`}).join('');
+function results(fac){
+ const vs=votes();if(!vs.length)return'<p>Ingen svar i denne runden. Start en ny avstemning.</p>';
+ const t=stats(vs);
+ return`${bars(t.dist,S.k===3)}<p>${t.n} svar. Gjennomsnitt <b>${fmt(t.avg)}</b>, median ${fmt(t.med)}, laveste ${t.min}, høyeste ${t.max}, spredning ${t.spread}.<br>Sikkerhet: ${t.conf[0]} høy, ${t.conf[1]} middels, ${t.conf[2]} lav.</p>${fac?advice(t)+history():''}`;
+}
+function subResults(){
+ const a=subs(),qs=C[S.k].s;if(!a.length)return'<p>Ingen svar på de utdypende spørsmålene.</p>';
+ const r=qs.map((q,i)=>({q,t:stats(a.map(v=>({s:v.a[i],c:3})).filter(v=>v.s))}));
+ const diff=r.filter(x=>x.t.n&&x.t.spread>=2),same=r.filter(x=>x.t.n&&x.t.spread<2);
+ return(diff.length?`<div class="msg"><b>Dere vurderer ${diff.map(x=>x.q[0].toLowerCase()).join(' og ')} forskjellig${same.length?', men '+same.map(x=>x.q[0].toLowerCase()).join(' og ')+' ganske likt':''}.</b>${list(diff.map(x=>'Hva ligger bak vurderingene av '+x.q[0].toLowerCase()+'? '+x.q[1]))}</div>`:'<div class="msg"><b>Liten forskjell på underspørsmålene.</b> Undersøk om hovedspørsmålet forstås likt.</div>')
+ +r.filter(x=>x.t.n).map(x=>`<h3>${x.q[0]}: snitt ${fmt(x.t.avg)}, spredning ${x.t.spread}</h3>${bars(x.t.dist)}`).join('')+'<h3>Spørsmål til gruppen</h3>'+list(C[S.k].d);
+}
+function formula(){
+ const term=i=>`<div class="term ${S.finals[i]?'done':S.k===i&&S.phase!=='result'?'now':''}">${C[i].n}<b>${S.finals[i]?(i===3?NAMES[S.finals[i]-1]:S.finals[i]):'?'}</b></div>`;
+ return`<div class="formula" aria-label="Framdrift">${term(0)}${term(1)}${term(2)}<div class="div">/</div>${term(3)}</div>`;
+}
+function result(){
+ const f=S.finals,sum=f[0]+f[1]+f[2],size=SIZE[f[3]-1],w=sum/size;
+ return`<div class="card"><h2>Resultat</h2><div class="big">${fmt(w)}</div><p>WSJF = (${f[0]} + ${f[1]} + ${f[2]}) / ${size}<br>Samlet verdi: ${sum}. Størrelse: ${NAMES[f[3]-1]} = ${size}.</p><p><b>${w>=5?'Høy verdi i forhold til innsatsen. En god kandidat til å gjøres tidlig.':w>=2?'Middels verdi i forhold til innsatsen. Sammenlign med andre oppgaver.':'Lav verdi i forhold til innsatsen. Vurder om den kan vente eller deles opp.'}</b></p><p class="mut">Et høyere tall betyr mer verdi per innsats. WSJF er et beslutningsgrunnlag, ikke en automatisk beslutning om prioritering.</p></div>`;
+}
+function facilitator(){
+ const c=C[S.k],n=people().length,got=(S.phase.startsWith('sub')?subs():votes()).length,more=S.round<3;
+ let h=`<div class="row"><span>Møtekode</span><span class="code">${esc(S.code)}</span>${demo?'':`<span class="mut">Lenke: ${esc(location.href.split('#')[0]+'#'+S.code)}</span>`}<span class="mut">${n} deltakere, oppgave ${S.task}</span></div>${formula()}`;
+ if(S.phase==='result')return h+result()+`<p class="mut">Noter resultatet før du går videre. Det slettes.</p>`+btn('next',armed==='next'?'Bekreft: slett og start neste':'Neste oppgave','p');
+ h+=`<div class="card"><h2>${c.q}</h2><p class="mut">${c.v} Runde ${S.round} av 3.</p>`;
+ if(S.phase==='wait')h+=history()+btn('open','Start avstemning','p');
+ else if(S.phase==='vote'||S.phase==='sub')h+=`<p class="big">${got} / ${n}</p><p>${n&&got>=n?'<b>Alle har svart.</b> ':'har svart. '}Resultatet vises når du avslutter.</p>${btn('close','Avslutt og vis resultat','p')}`;
+ else{
+  h+=S.phase==='subshown'?subResults():results(true);
+  const vs=votes(),sug=vs.length?Math.round(stats(vs).avg):0,lab=i=>S.k===3?NAMES[i-1]:i;
+  h+=`<div class="row">${S.phase==='shown'?btn('sub','Åpne utdypende spørsmål'):btn('back','Tilbake til hovedresultatet')}${btn('again',more?'Start ny avstemningsrunde':'Tre runder er brukt','',!more)}</div>`;
+  h+=`<h3>Fastsett score${sug?`: foreslått ${lab(sug)} (gjennomsnitt ${fmt(stats(vs).avg)})`:''}</h3><div class="row">${[1,2,3,4,5].map(i=>btn('final:'+i,i===sug?'Godkjenn '+lab(i):lab(i),i===sug?'p':'')).join('')}</div>`;
+ }
+ return h+'</div>';
+}
+function scale(sel,pre){return[1,2,3,4,5].map(i=>btn(pre+i,i,sel===i?'sel':'')).join('')}
+function participant(){
+ if(!demo&&!S)return`<div class="card"><h2>Bli med</h2><label>Møtekode<br><input id="code" maxlength="6" autocomplete="off" value="${esc(code)}"></label> ${btn('join','Bli med','p')}<p class="mut">Du trenger ikke oppgi navn. Din midlertidige ID er ${esc(pid)}.</p></div>`;
+ const c=C[S.k],key=tag()+S.phase;
+ if(pick.key!==key)pick={key,a:[]};
+ let h=`<p class="mut">Anonym ID ${esc(pid)}. ${c.n}, runde ${S.round} av 3.</p>`;
+ if(S.phase==='vote'){
+  if(V[pid]?.tag===tag())return h+'<div class="card"><h2>Svaret er sendt</h2><p>Vent på fasilitator.</p></div>';
+  return h+`<h2>${c.q}</h2>${c.o.map((o,i)=>btn('s:'+(i+1),`<b>${i+1}</b> ${o}`,'opt'+(pick.s===i+1?' sel':''))).join('')}<h3>Hvor sikker er du på vurderingen din?</h3>${[[3,'Jeg har et godt grunnlag for vurderingen.'],[2,'Jeg har noen antakelser eller mangler noe informasjon.'],[1,'Jeg har betydelig usikkerhet om vurderingsgrunnlaget.']].map(([v,t])=>btn('c:'+v,`<b>${CONF[v]} sikkerhet:</b> ${t}`,'opt'+(pick.c===v?' sel':''))).join('')}${btn('send','Send svar','p opt',!(pick.s&&pick.c))}`;
+ }
+ if(S.phase==='sub'){
+  if(U[pid]?.tag===tag())return h+'<div class="card"><h2>Svaret er sendt</h2><p>Vent på fasilitator.</p></div>';
+  return h+'<p>Vurder fra 1 (svært lavt eller lite) til 5 (svært høyt eller mye).</p>'+c.s.map((q,i)=>`<div class="card"><h3>${q[0]}</h3><p>${q[1]}</p><div class="row">${scale(pick.a[i],'u:'+i+':')}</div></div>`).join('')+btn('sendsub','Send svar','p opt',c.s.some((q,i)=>!pick.a[i]));
+ }
+ if(S.phase==='shown')return h+`<div class="card"><h2>${c.q}</h2>${results(false)}</div>`;
+ if(S.phase==='result')return result();
+ return h+'<div class="card"><h2>Vent på fasilitator</h2><p>Oppgaven presenteres muntlig.</p></div>';
+}
+function render(){
+ if(!role){app.innerHTML=`<h1>WSJF-prioritering</h1><p>Vurder sammen, finn ut hvorfor dere er uenige, og prioriter med bedre begrunnelser.</p><div class="row">${btn('role:f','Jeg er fasilitator','p',!client)}${btn('role:p','Jeg er deltaker','',!client)}${btn('demo','Prøv demomodus')}</div><p class="mut">${client?'Deltakerne trenger ingen konto. Ikke oppgi oppgavenavn eller personopplysninger.':'Ekte flerbruker er ikke tilgjengelig i denne visningen. Fyll inn config.js for å holde ekte møter.'}</p>`;return}
+ let h=demo?`<div class="demo"><b>Demomodus:</b> alt skjer i denne nettleseren, og ingen andre kan delta.<div class="row">${btn('view:f','Fasilitatorskjerm',demoView==='f'?'sel':'')}${btn('view:p','Deltakerskjerm',demoView==='p'?'sel':'')}<select id="scen" aria-label="Svarmønster">${['enig','usikker','uenig','ulik sikkerhet','tilfeldig'].map(x=>`<option ${x===scen?'selected':''}>${x}</option>`).join('')}</select>${btn('sim','Simuler 6 svar','',!S||!['vote','sub'].includes(S.phase))}</div></div>`:'';
+ const r=demo?demoView:role;
+ if(err)h+=`<p class="demo">${err}</p>`;
+ if(!S)h+=r==='f'?btn('start','Start ny prioriteringsøkt','p'):demo?'<p>Start en økt på fasilitatorskjermen.</p>':participant()+btn('home','Tilbake');
+ else h+=r==='f'?facilitator()+`<p>${btn('end',armed==='end'?'Bekreft: avslutt og slett alt':'Avslutt møtet')}</p>`:participant();
+ app.innerHTML=h;
+}
+function simulate(){
+ const r=m=>Math.floor(Math.random()*m),base=2+r(3);
+ for(let i=0;i<6;i++){
+  const s=scen==='uenig'?[1,2,4,5,4,2][i]:scen==='tilfeldig'?1+r(5):base+(i%3===0?1:0);
+  const c=scen==='enig'?3:scen==='usikker'?(i<2?1:2):scen==='ulik sikkerhet'?(i%2?1:3):1+r(3);
+  P['sim'+i]={code:S.code};
+  if(S.phase==='sub')U['sim'+i]={tag:tag(),a:C[S.k].s.map((q,j)=>j===0?Math.min(5,base):1+(i*2+j)%5)};
+  else V['sim'+i]={tag:tag(),s,c};
+ }
+}
+async function act(a){
+ const[n,x,y]=a.split(':');
+ if(n!==armed)armed='';
+ if(n==='role'){role=x;keep('role',x);err=''}
+ else if(n==='demo'){demo=true;role='f';S=null;P={};V={};U={}}
+ else if(n==='home'){leave();role=null;keep('role','')}
+ else if(n==='view')demoView=x;
+ else if(n==='sim')simulate();
+ else if(n==='start'){wipe(['people','votes','subs']);const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';code=[...crypto.getRandomValues(new Uint8Array(6))].map(b=>A[b%32]).join('');S={...fresh(),task:1,code};if(!demo){connect();store()}}
+ else if(n==='join'){if(code.length!==6)err='Møtekoden har 6 tegn.';else{keep('code',code);err='Kobler til. Sjekk koden hvis ingenting skjer.';connect()}}
+ else if(n==='s'||n==='c')pick[n]=+x;
+ else if(n==='u')pick.a[+x]=+y;
+ else if(n==='send'){if(demo)P[pid]={code:S.code};return save('votes',pid,{tag:tag(),s:pick.s,c:pick.c})}
+ else if(n==='sendsub')return save('subs',pid,{tag:tag(),a:pick.a});
+ else if(n==='open')return setS({phase:'vote'});
+ else if(n==='close'){
+  if(S.phase==='sub')return setS({phase:'subshown'});
+  const hist=[...S.hist],v=votes();
+  for(let i=0;i<4;i++)hist[i]=hist[i]||'';
+  if(v.length){const t=stats(v);hist[S.k]+=t.avg.toFixed(2)+'|'+t.spread+';'}
+  return setS({phase:'shown',hist});
+ }
+ else if(n==='sub')return setS({phase:subs().length?'subshown':'sub'});
+ else if(n==='back')return setS({phase:'shown'});
+ else if(n==='again'&&S.round<3)return setS({phase:'vote',round:S.round+1});
+ else if(n==='final'){const finals=[...S.finals];finals[S.k]=+x;return setS(S.k<3?{finals,k:S.k+1,round:1,phase:'wait'}:{finals,phase:'result'})}
+ else if(n==='next'){if(armed!=='next')armed='next';else{armed='';wipe(['votes','subs']);return setS({...fresh(),task:S.task+1})}}
+ else if(n==='end'){if(armed!=='end')armed='end';else{armed='';send({t:'end'});leave();keep('meet','');keep('role','');demo=false;role=null}}
+ render();
+}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a).catch(()=>{err='Handlingen mislyktes. Sjekk nett og tilgang, og prøv igjen.';render()})});
+app.addEventListener('input',e=>{if(e.target.id==='code')code=e.target.value.trim().toUpperCase();if(e.target.id==='scen')scen=e.target.value});
+if(window.supabase&&cfg.url&&cfg.key){
+ client=window.supabase.createClient(cfg.url,cfg.key);
+ role=keep('role')||null;
+ const hash=location.hash.slice(1).toUpperCase();
+ if(hash){code=hash;role='p'}else if(role==='p')code=keep('code')||'';
+ if(role==='f'){try{const m=JSON.parse(keep('meet'));({S,P,V,U}=m);code=S.code;connect()}catch(e){S=null}}
+ else if(role==='p'&&code.length===6)connect();
+}
+render();
+</script>
+</body>
+</html>
