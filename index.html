@@ -21,6 +21,7 @@ button{cursor:pointer;font-weight:600}button.p{background:var(--blue);border-col
 .bars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;text-align:center;margin:10px 0}.bar{background:var(--blue);border-radius:5px 5px 0 0;min-height:3px}
 .big{font-size:3.5rem;font-weight:800;color:var(--green);line-height:1}.code{font-size:2rem;font-weight:800;letter-spacing:.12em}
 button.term{text-align:left;font-weight:400}
+.dist{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:6px 0;font-size:.95rem}.dist i{grid-column:1/-1;height:8px;background:var(--blue);border-radius:4px}
 </style>
 </head>
 <body>
@@ -31,19 +32,19 @@ button.term{text-align:left;font-weight:400}
 const C=[
 {n:'Forretningsverdi',q:'Hvor stor verdi vil det gi for organisasjonen, brukerne eller tjenestene å gjennomføre dette arbeidet?',
 o:['Svært liten verdi: Begrenset forbedring med liten betydning.','Liten verdi: Nyttig forbedring innenfor et avgrenset område.','Moderat verdi: Tydelig forbedring for brukere, tjenester eller arbeidsprosesser.','Stor verdi: Betydelig forbedring for viktige tjenester eller flere deler av organisasjonen.','Svært stor verdi: Vesentlig betydning for organisasjonens mål eller viktigste leveranser.'],
-s:[['Betydning','Hvor stor positiv effekt vil arbeidet ha for dem eller det som berøres?'],['Rekkevidde','Hvor bredt vil nytten merkes blant brukere, tjenester, team eller arbeidsprosesser?'],['Måloppnåelse','I hvilken grad bidrar arbeidet til organisasjonens mål og prioriterte resultater?']],
+s:[["Rekkevidde", "Hvor bredt vil nytten merkes blant brukere, tjenester, team eller arbeidsprosesser?", ["Svært få eller et svært avgrenset område", "Få eller et avgrenset område", "Flere brukere, tjenester eller områder", "Mange eller store deler av virksomheten", "Svært mange eller nesten hele virksomheten"], "Rekkevidde handler om hvor bredt nytten merkes, ikke hvor viktig forbedringen er.", 0], ["Betydning", "Hvor stor positiv effekt vil arbeidet ha for dem eller det som berøres?", ["Ubetydelig forbedring", "Liten, men merkbar forbedring", "Tydelig forbedring", "Betydelig forbedring", "Svært stor eller avgjørende forbedring"], "", 0], ["Måloppnåelse", "I hvilken grad bidrar arbeidet til organisasjonens mål og prioriterte resultater?", ["Ingen tydelig sammenheng med målene", "Lite eller indirekte bidrag", "Tydelig bidrag til ett eller flere mål", "Vesentlig bidrag til viktige mål", "Avgjørende for å nå viktige mål"], "", 0]],
 d:['Vurderer vi ulike typer nytte?','Er uenigheten knyttet til hvor mange som berøres, eller hvor stor betydning forbedringen har?','Har vi ulik forståelse av hvilke resultater arbeidet skal gi?'],v:'Stor verdi for få kan være viktigere enn moderat verdi for mange.'},
 {n:'Risiko og muligheter',q:'I hvilken grad reduserer arbeidet vesentlig risiko eller legger til rette for framtidig verdiskaping?',
 o:['Ingen eller svært liten effekt.','Liten effekt.','Moderat effekt.','Stor effekt.','Svært stor eller avgjørende effekt.'],
-s:[['Risikoens betydning','Hvor stor er risikoen som ønskes redusert, vurdert ut fra både sannsynlighet og konsekvens?'],['Effekt på risiko','I hvilken grad vil gjennomføringen redusere sannsynligheten for eller konsekvensene av uønskede hendelser?'],['Muliggjøring','I hvilken grad legger arbeidet til rette for andre viktige forbedringer, leveranser eller framtidige muligheter?']],
+s:[["Risikoens betydning", "Hvor stor er risikoen som ønskes redusert, vurdert ut fra både sannsynlighet og konsekvens?", ["Svært lav risiko", "Lav risiko", "Moderat risiko", "Høy risiko", "Svært høy eller kritisk risiko"], "Vurder både sannsynligheten for at en uønsket hendelse inntreffer, og hvor alvorlige konsekvensene kan bli.", 1], ["Effekt på risiko", "I hvilken grad vil gjennomføringen redusere sannsynligheten for eller konsekvensene av uønskede hendelser?", ["Ingen eller ubetydelig risikoreduksjon", "Liten risikoreduksjon", "Moderat risikoreduksjon", "Betydelig risikoreduksjon", "Risikoen reduseres svært mye eller fjernes nesten helt"], "Vurder effekten av tiltaket, ikke bare hvor stor risikoen er i utgangspunktet.", 1], ["Muliggjøring", "I hvilken grad legger arbeidet til rette for andre viktige forbedringer, leveranser eller framtidige muligheter?", ["Åpner ingen vesentlige muligheter", "Legger til rette for mindre forbedringer", "Muliggjør konkrete, nyttige forbedringer", "Muliggjør viktige leveranser eller forbedringer", "Er en avgjørende forutsetning for svært viktige leveranser eller muligheter"], "Arbeidet kan ha høy verdi gjennom risikoreduksjon selv om det ikke muliggjør nye leveranser, og omvendt.", 1]],
 d:['Vurderer vi risikoens størrelse forskjellig?','Er vi uenige om hvor mye risikoen faktisk vil reduseres?','Er det risikoreduksjon eller framtidige muligheter som er den viktigste verdien?'],v:'Arbeidet kan redusere risiko uten å muliggjøre noe nytt, og omvendt.'},
 {n:'Tidskritikalitet',q:'Hva er konsekvensen av å utsette dette arbeidet til neste planleggingsperiode?',
 o:['Ingen vesentlig konsekvens.','Små ulemper.','Merkbare ulemper eller forsinkelser.','Betydelige konsekvenser.','Kritiske konsekvenser eller en ufravikelig tidsfrist.'],
-s:[['Konsekvens','Hva taper vi konkret på å vente én planleggingsperiode?'],['Frister','Finnes det reelle tidsfrister eller tidsvinduer som gjør gjennomføring nødvendig nå?'],['Avhengigheter','Hvilke andre viktige leveranser eller aktiviteter blir forsinket eller blokkert dersom vi venter?']],
+s:[["Konsekvens av utsettelse", "Hva taper vi konkret på å vente én planleggingsperiode?", ["Ingen vesentlige negative konsekvenser", "Små ulemper", "Merkbare ulemper eller tap av nytte", "Betydelige negative konsekvenser", "Svært alvorlige eller uakseptable konsekvenser"], "", 0], ["Frister", "Finnes det reelle tidsfrister eller tidsvinduer som gjør gjennomføring nødvendig nå?", ["Ingen tidsfrist eller tidsavhengighet", "Ønsket tidspunkt, men stor fleksibilitet", "Tidsfrist som bør overholdes, men kan forskyves", "Viktig frist med betydelige konsekvenser ved overskridelse", "Ufravikelig frist eller kritisk tidsvindu"], "Skill mellom reelle tidsfrister og ønskede ferdigstillelsesdatoer.", 0], ["Avhengigheter", "Hvilke andre viktige leveranser eller aktiviteter blir forsinket eller blokkert dersom vi venter?", ["Ingen andre aktiviteter påvirkes", "Mindre forsinkelser eller ulemper", "Andre aktiviteter blir merkbart forsinket", "Viktige leveranser blir betydelig forsinket", "Kritiske leveranser blir blokkert eller kan ikke gjennomføres"], "Vurder konsekvensene for andre aktiviteter dersom arbeidet utsettes.", 0]],
 d:['Hva skjer konkret hvis vi venter?','Er fristen reell eller selvpålagt?','Hvilke avhengigheter gjør arbeidet tidskritisk?'],v:'Vurder konsekvensen av å vente, ikke hvor viktig oppgaven er generelt.'},
 {n:'Omfang og kompleksitet',q:'Hvor stor samlet innsats forventes det å kreve å gjennomføre dette arbeidet?',
 o:['XS: Svært liten innsats.','S: Liten innsats.','M: Moderat innsats.','L: Betydelig innsats.','XL: Svært stor innsats.'],
-s:[['Arbeidsmengde','Hvor stor samlet arbeidsinnsats forventes det at arbeidet krever?'],['Kompleksitet','Hvordan påvirker teknisk, faglig eller organisatorisk kompleksitet arbeidsinnsatsen?'],['Avhengigheter','Hvor mye koordinering eller bidrag fra andre kreves?'],['Kapasitet','Hva innebærer arbeidet for tilgjengelig kapasitet i planleggingsperioden?']],
+s:[["Arbeidsmengde", "Hvor stor samlet arbeidsinnsats forventes det at arbeidet krever?", ["Svært liten arbeidsinnsats", "Liten arbeidsinnsats", "Moderat arbeidsinnsats", "Betydelig arbeidsinnsats", "Svært stor arbeidsinnsats"], "Vurder samlet arbeidsinnsats relativt til andre oppgaver, ikke bare hvor lang tid arbeidet vil ta.", 0], ["Kompleksitet", "Hvordan påvirker teknisk, faglig eller organisatorisk kompleksitet arbeidsinnsatsen?", ["Svært enkelt og oversiktlig arbeid", "Relativt enkelt, med få utfordringer", "Noe komplekst, med flere forhold å håndtere", "Komplekst og krevende arbeid", "Svært komplekst, med mange krevende forhold"], "Vurder kompleksiteten i den grad den påvirker forventet arbeidsinnsats.", 0], ["Avhengigheter", "Hvor mye koordinering eller bidrag fra andre kreves?", ["Kan gjennomføres selvstendig", "Krever noe avklaring med andre", "Krever samarbeid eller koordinering med flere", "Krever omfattende koordinering og bidrag fra andre", "Svært avhengig av omfattende innsats fra flere aktører"], "Vurder hvordan avhengigheter påvirker samlet arbeidsinnsats.", 0]],
 d:['Har vi samme forståelse av hva som inngår?','Er det forskjeller i forventet arbeidsmengde?','Har vi vurdert avhengigheter og koordinering likt?'],v:'Score forventet ressursinnsats. Kompleksitet teller bare så langt den påvirker ressursbehovet.'}];
 const SIZE=[1,2,3,5,8],NAMES=['XS','S','M','L','XL'],CONF={3:'Høy',2:'Middels',1:'Lav'};
 const app=document.getElementById('app');
@@ -57,7 +58,7 @@ const btn=(a,label,cls='',off=false)=>`<button data-a="${a}" class="${cls}" ${of
 const people=()=>Object.keys(P).filter(i=>P[i].code===S.code);
 const valid=x=>Number.isInteger(x)&&x>=1&&x<=5;
 const votes=()=>Object.values(V).filter(v=>v.tag===tag()&&valid(v.s)&&CONF[v.c]);
-const subs=()=>Object.values(U).filter(v=>v.tag===tag()&&Array.isArray(v.a)&&v.a.every(valid));
+const subs=()=>Object.values(U).filter(v=>v.tag===tag()&&Array.isArray(v.a)&&v.a.every(x=>x===0||valid(x)));
 
 const send=m=>{if(ch&&!demo)ch.send({type:'broadcast',event:'m',payload:m})};
 const store=()=>{if(!demo&&role==='f')keep('meet',JSON.stringify({S,P,V,U}))};
@@ -131,11 +132,18 @@ function results(fac){
  return`${bars(t.dist,S.k===3)}<p>${t.n} svar. Gjennomsnitt <b>${fmt(t.avg)}</b>, median ${fmt(t.med)}, laveste ${t.min}, høyeste ${t.max}, spredning ${t.spread}.<br>Sikkerhet: ${t.conf[0]} høy, ${t.conf[1]} middels, ${t.conf[2]} lav.</p>${fac?advice(t)+history():''}`;
 }
 function subResults(){
- const a=subs(),qs=C[S.k].s;if(!a.length)return'<p>Ingen svar på de utdypende spørsmålene.</p>';
- const r=qs.map((q,i)=>({q,t:stats(a.map(v=>({s:v.a[i],c:3})).filter(v=>v.s))}));
- const diff=r.filter(x=>x.t.n&&x.t.spread>=2),same=r.filter(x=>x.t.n&&x.t.spread<2);
- return(diff.length?`<div class="msg"><b>Dere vurderer ${diff.map(x=>x.q[0].toLowerCase()).join(' og ')} forskjellig${same.length?', men '+same.map(x=>x.q[0].toLowerCase()).join(' og ')+' ganske likt':''}.</b>${list(diff.map(x=>'Hva ligger bak vurderingene av '+x.q[0].toLowerCase()+'? '+x.q[1]))}</div>`:'<div class="msg"><b>Liten forskjell på underspørsmålene.</b> Undersøk om hovedspørsmålet forstås likt.</div>')
- +r.filter(x=>x.t.n).map(x=>`<h3>${x.q[0]}: snitt ${fmt(x.t.avg)}, spredning ${x.t.spread}</h3>${bars(x.t.dist)}`).join('')+'<h3>Spørsmål til gruppen</h3>'+list(C[S.k].d);
+ const a=subs();if(!a.length)return'<p>Ingen svar på de utdypende spørsmålene.</p>';
+ const r=C[S.k].s.map(q=>[q]).map(([q],i)=>{
+  const all=a.map(v=>v.a[i]),pts=all.filter(valid),na=q[4]?all.filter(x=>x===0).length:0;
+  return{q,na,t:pts.length?stats(pts.map(s=>({s,c:3}))):null};
+ }).sort((x,y)=>(y.t?.spread??-1)-(x.t?.spread??-1));
+ const diff=r.filter(x=>x.t?.spread>=2),mixed=r.filter(x=>x.t&&x.na),same=r.filter(x=>x.t&&x.t.spread<2&&!x.na),low=x=>x.q[0].toLowerCase();
+ let h='';
+ if(diff.length){const top=diff.filter(x=>x.t.spread===diff[0].t.spread);h+=`<div class="msg"><b>Størst uenighet om ${top.map(low).join(' og ')}${same.length?', mens '+same.map(low).join(' og ')+' vurderes ganske likt':''}.</b>${list(diff.map(x=>'Hva ligger bak vurderingene av '+low(x)+'? '+x.q[1]))}</div>`}
+ if(mixed.length)h+=`<div class="msg"><b>Mulig uenighet om hva arbeidet innebærer (${mixed.map(low).join(', ')}).</b>${list(['Er vi enige om hvorvidt denne dimensjonen er relevant for arbeidet?'])}</div>`;
+ if(!diff.length&&!mixed.length)h+='<div class="msg"><b>Liten forskjell på underspørsmålene.</b> Undersøk om hovedspørsmålet forstås likt.</div>';
+ h+=r.map(({q,t,na})=>`<h3>${q[0]}: ${t?`snitt ${fmt(t.avg)}, spredning ${t.spread}`:'Ikke relevant'}</h3>${q[2].map((o,j)=>{const n=t?t.dist[j]:0;return`<div class="dist"><span>${j+1} · ${o}</span><b>${n}</b><i style="width:${n/a.length*100}%"></i></div>`}).join('')}${q[4]?`<p class="mut">Ikke relevant: ${na}</p>`:''}`).join('');
+ return h+'<h3>Spørsmål til gruppen</h3>'+list(C[S.k].d);
 }
 function formula(){
  const lock=S.phase==='vote'||S.phase==='sub';
@@ -173,7 +181,7 @@ function participant(){
  }
  if(S.phase==='sub'){
   if(U[pid]?.tag===tag())return h+'<div class="card"><h2>Svaret er sendt</h2><p>Vent på fasilitator.</p></div>';
-  return h+'<p>Vurder fra 1 (svært lavt eller lite) til 5 (svært høyt eller mye).</p>'+c.s.map((q,i)=>`<div class="card"><h3>${q[0]}</h3><p>${q[1]}</p><div class="row">${scale(pick.a[i],'u:'+i+':')}</div></div>`).join('')+btn('sendsub','Send svar','p opt',c.s.some((q,i)=>!pick.a[i]));
+  return h+'<p>Velg det alternativet som passer best for hvert spørsmål.</p>'+c.s.map((q,i)=>`<div class="card"><h3>${q[0]}</h3><p>${q[1]}</p>${q[3]?`<p class="mut">${q[3]}</p>`:''}${q[2].map((o,j)=>btn('u:'+i+':'+(j+1),`${j+1} · ${o}`,'opt'+(pick.a[i]===j+1?' sel':''))).join('')}${q[4]?btn('u:'+i+':0','Ikke relevant','opt'+(pick.a[i]===0?' sel':'')):''}</div>`).join('')+btn('sendsub','Send svar','p opt',c.s.some((q,i)=>pick.a[i]===undefined));
  }
  if(S.phase==='shown')return h+`<div class="card"><h2>${c.q}</h2>${results(false)}</div>`;
  if(S.phase==='result')return result();
@@ -194,7 +202,7 @@ function simulate(){
   const s=scen==='uenig'?[1,2,4,5,4,2][i]:scen==='tilfeldig'?1+r(5):base+(i%3===0?1:0);
   const c=scen==='enig'?3:scen==='usikker'?(i<2?1:2):scen==='ulik sikkerhet'?(i%2?1:3):1+r(3);
   P['sim'+i]={code:S.code};
-  if(S.phase==='sub')U['sim'+i]={tag:tag(),a:C[S.k].s.map((q,j)=>j===0?Math.min(5,base):1+(i*2+j)%5)};
+  if(S.phase==='sub')U['sim'+i]={tag:tag(),a:C[S.k].s.map((q,j)=>q[4]&&j===1&&i<2?0:j===0?Math.min(5,base):1+(i*2+j)%5)};
   else V['sim'+i]={tag:tag(),s,c};
  }
 }
