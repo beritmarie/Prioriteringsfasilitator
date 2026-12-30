@@ -22,12 +22,14 @@ button{cursor:pointer;font-weight:600}button.p{background:var(--blue);border-col
 .big{font-size:3.5rem;font-weight:800;color:var(--green);line-height:1}.code{font-size:2rem;font-weight:800;letter-spacing:.12em}
 button.term{text-align:left;font-weight:400}
 .dist{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:6px 0;font-size:.95rem}.dist i{grid-column:1/-1;height:8px;background:var(--blue);border-radius:4px}
+.qr{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.qr img{width:min(280px,100%);border-radius:8px;image-rendering:pixelated}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 const C=[
 {n:'Forretningsverdi',q:'Hvor stor verdi vil det gi for organisasjonen, brukerne eller tjenestene å gjennomføre dette arbeidet?',
@@ -154,9 +156,17 @@ function result(){
  const f=S.finals,sum=f[0]+f[1]+f[2],size=SIZE[f[3]-1],w=sum/size;
  return`<div class="card"><h2>Resultat</h2><div class="big">${fmt(w)}</div><p>WSJF = (${f[0]} + ${f[1]} + ${f[2]}) / ${size}<br>Samlet verdi: ${sum}. Størrelse: ${NAMES[f[3]-1]} = ${size}.</p><p><b>${w>=5?'Høy verdi i forhold til innsatsen. En god kandidat til å gjøres tidlig.':w>=2?'Middels verdi i forhold til innsatsen. Sammenlign med andre oppgaver.':'Lav verdi i forhold til innsatsen. Vurder om den kan vente eller deles opp.'}</b></p><p class="mut">Et høyere tall betyr mer verdi per innsats. WSJF er et beslutningsgrunnlag, ikke en automatisk beslutning om prioritering.</p></div>`;
 }
+let qrOn=true;
+function qr(){
+ const url=location.href.split('#')[0]+'#'+S.code;
+ if(!window.qrcode)return'';
+ if(!qrOn)return`<p>${btn('qr','Vis QR-kode')}</p>`;
+ const q=window.qrcode(0,'M');q.addData(url);q.make();
+ return`<div class="card qr"><img src="${q.createDataURL(8,32)}" alt="QR-kode med lenke til møtet"><div><h2>Skann for å bli med</h2>${btn('qr','Skjul QR-kode')}</div></div>`;
+}
 function facilitator(){
  const c=C[S.k],n=people().length,got=(S.phase.startsWith('sub')?subs():votes()).length,more=S.round<3;
- let h=`<div class="row"><span>Møtekode</span><span class="code">${esc(S.code)}</span>${demo?'':`<span class="mut">Lenke: ${esc(location.href.split('#')[0]+'#'+S.code)}</span>`}<span class="mut">${n} deltakere, oppgave ${S.task}</span></div>${formula()}`;
+ let h=`<div class="row"><span>Møtekode</span><span class="code">${esc(S.code)}</span>${demo?'':`<span class="mut">Lenke: ${esc(location.href.split('#')[0]+'#'+S.code)}</span>`}<span class="mut">${n} deltakere, oppgave ${S.task}</span></div>${demo?'':qr()}${formula()}`;
  if(S.phase==='result')return h+'<p class="mut">Trykk på et kriterium over for å endre det.</p>'+result()+`<p class="mut">Noter resultatet før du går videre. Det slettes.</p>`+btn('next',armed==='next'?'Bekreft: slett og start neste':'Neste oppgave','p');
  h+=`<p class="mut">Trykk på et kriterium for å bytte. Avslutt en pågående avstemning først.</p>${S.finals.filter(Boolean).length===4?btn('res','Vis resultat'):''}<div class="card"><h2>${c.q}</h2><p class="mut">${c.v} Runde ${S.round} av 3.</p>`;
  if(S.phase==='wait')h+=history()+btn('open','Start avstemning','p');
@@ -233,6 +243,7 @@ async function act(a){
  else if(n==='back')return setS({phase:'shown'});
  else if(n==='again'&&S.round<3)return setS({phase:'vote',round:S.round+1});
  else if(n==='go')return ['vote','sub'].includes(S.phase)?undefined:go(+x);
+ else if(n==='qr')qrOn=!qrOn;
  else if(n==='res')return setS({phase:'result'});
  else if(n==='final'){
   const finals=[...S.finals];finals[S.k]=+x;S={...S,finals};
