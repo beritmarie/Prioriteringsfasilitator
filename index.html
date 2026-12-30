@@ -20,6 +20,7 @@ button{cursor:pointer;font-weight:600}button.p{background:var(--blue);border-col
 .formula{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}.term{flex:1;min-width:130px;border:2px dashed var(--line);border-radius:10px;padding:6px 10px;font-size:.9rem}.term b{display:block;font-size:1.7rem}.term.now{border:2px solid var(--blue)}.term.done{border:2px solid var(--green)}.div{font-size:2.4rem;align-self:center}
 .bars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;text-align:center;margin:10px 0}.bar{background:var(--blue);border-radius:5px 5px 0 0;min-height:3px}
 .big{font-size:3.5rem;font-weight:800;color:var(--green);line-height:1}.code{font-size:2rem;font-weight:800;letter-spacing:.12em}
+button.term{text-align:left;font-weight:400}
 </style>
 </head>
 <body>
@@ -101,6 +102,11 @@ async function save(coll,id,data){
 }
 const setS=p=>save('meet','state',{...S,...p});
 function wipe(colls){for(const c of colls){if(c==='people')P={};if(c==='votes')V={};if(c==='subs')U={}}}
+function go(k){
+ const done=(S.hist[k]||'').split(';').filter(Boolean).length,round=done||1;
+ if(done){const t=[S.code,S.task,k,round].join('.');V=Object.fromEntries((S.last?.[k]||[]).map((v,i)=>['a'+i,{...v,tag:t}]))}
+ return setS({k,round,phase:done?'shown':'wait'});
+}
 const fresh=()=>({k:0,round:1,phase:'wait',finals:[],hist:[]});
 
 function stats(vs){
@@ -132,7 +138,8 @@ function subResults(){
  +r.filter(x=>x.t.n).map(x=>`<h3>${x.q[0]}: snitt ${fmt(x.t.avg)}, spredning ${x.t.spread}</h3>${bars(x.t.dist)}`).join('')+'<h3>Spørsmål til gruppen</h3>'+list(C[S.k].d);
 }
 function formula(){
- const term=i=>`<div class="term ${S.finals[i]?'done':S.k===i&&S.phase!=='result'?'now':''}">${C[i].n}<b>${S.finals[i]?(i===3?NAMES[S.finals[i]-1]:S.finals[i]):'?'}</b></div>`;
+ const lock=S.phase==='vote'||S.phase==='sub';
+ const term=i=>`<button data-a="go:${i}" ${lock?'disabled':''} class="term ${S.finals[i]?'done':S.k===i&&S.phase!=='result'?'now':''}">${C[i].n}<b>${S.finals[i]?(i===3?NAMES[S.finals[i]-1]:S.finals[i]):'?'}</b></button>`;
  return`<div class="formula" aria-label="Framdrift">${term(0)}${term(1)}${term(2)}<div class="div">/</div>${term(3)}</div>`;
 }
 function result(){
@@ -142,8 +149,8 @@ function result(){
 function facilitator(){
  const c=C[S.k],n=people().length,got=(S.phase.startsWith('sub')?subs():votes()).length,more=S.round<3;
  let h=`<div class="row"><span>Møtekode</span><span class="code">${esc(S.code)}</span>${demo?'':`<span class="mut">Lenke: ${esc(location.href.split('#')[0]+'#'+S.code)}</span>`}<span class="mut">${n} deltakere, oppgave ${S.task}</span></div>${formula()}`;
- if(S.phase==='result')return h+result()+`<p class="mut">Noter resultatet før du går videre. Det slettes.</p>`+btn('next',armed==='next'?'Bekreft: slett og start neste':'Neste oppgave','p');
- h+=`<div class="card"><h2>${c.q}</h2><p class="mut">${c.v} Runde ${S.round} av 3.</p>`;
+ if(S.phase==='result')return h+'<p class="mut">Trykk på et kriterium over for å endre det.</p>'+result()+`<p class="mut">Noter resultatet før du går videre. Det slettes.</p>`+btn('next',armed==='next'?'Bekreft: slett og start neste':'Neste oppgave','p');
+ h+=`<p class="mut">Trykk på et kriterium for å bytte. Avslutt en pågående avstemning først.</p>${S.finals.filter(Boolean).length===4?btn('res','Vis resultat'):''}<div class="card"><h2>${c.q}</h2><p class="mut">${c.v} Runde ${S.round} av 3.</p>`;
  if(S.phase==='wait')h+=history()+btn('open','Start avstemning','p');
  else if(S.phase==='vote'||S.phase==='sub')h+=`<p class="big">${got} / ${n}</p><p>${n&&got>=n?'<b>Alle har svart.</b> ':'har svart. '}Resultatet vises når du avslutter.</p>${btn('close','Avslutt og vis resultat','p')}`;
  else{
@@ -211,12 +218,19 @@ async function act(a){
   const hist=[...S.hist],v=votes();
   for(let i=0;i<4;i++)hist[i]=hist[i]||'';
   if(v.length){const t=stats(v);hist[S.k]+=t.avg.toFixed(2)+'|'+t.spread+';'}
-  return setS({phase:'shown',hist});
+  const last=[...(S.last||[])];last[S.k]=v.map(({s,c})=>({s,c}));
+  return setS({phase:'shown',hist,last});
  }
  else if(n==='sub')return setS({phase:subs().length?'subshown':'sub'});
  else if(n==='back')return setS({phase:'shown'});
  else if(n==='again'&&S.round<3)return setS({phase:'vote',round:S.round+1});
- else if(n==='final'){const finals=[...S.finals];finals[S.k]=+x;return setS(S.k<3?{finals,k:S.k+1,round:1,phase:'wait'}:{finals,phase:'result'})}
+ else if(n==='go')return ['vote','sub'].includes(S.phase)?undefined:go(+x);
+ else if(n==='res')return setS({phase:'result'});
+ else if(n==='final'){
+  const finals=[...S.finals];finals[S.k]=+x;S={...S,finals};
+  const next=[1,2,3].map(i=>(S.k+i)%4).find(i=>!finals[i]);
+  return next===undefined?setS({phase:'result'}):go(next);
+ }
  else if(n==='next'){if(armed!=='next')armed='next';else{armed='';wipe(['votes','subs']);return setS({...fresh(),task:S.task+1})}}
  else if(n==='end'){if(armed!=='end')armed='end';else{armed='';send({t:'end'});leave();keep('meet','');keep('role','');demo=false;role=null}}
  render();
